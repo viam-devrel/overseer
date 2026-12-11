@@ -1,140 +1,57 @@
-# overseer
+# Overseer
 
-A Viam app module that serves your web app from your machine via the Viam SDK.
+A [Viam app](https://docs.viam.com/build-apps/hosting/overview/) for watching live camera streams from many machines at once. It was built to monitor a hackathon floor, where every team has its own robot, but it works for any location in any org you can see.
 
-For full documentation, see [Viam Apps](https://docs.viam.com/build-apps/hosting/overview/).
+**Open it:** https://overseer_devrel.viamapplications.com
 
-## Build your frontend
+## Using it
 
-This module doesn't provide any frontend - bring your own using whatever framework you like (e.g. Svelte, Vue, React). This README assumes `npm` usage. For other package managers, adapt accordingly.
+- **Pick a location** from the dropdown at the top of the sidebar. It lists every location your Viam account can see, grouped by org. The app opens on the Sim Jam location in the hackathons org by default; you can also link straight to a location with `?location=<location-id>`.
+- **Pick a machine** in the sidebar to see its cameras. Online machines are listed first, with a green dot, and the filter box narrows the list by name. The list refreshes every 30 seconds.
+- **Check a camera** to start watching it. Each camera gets its own tile with a live stream.
+- **Pin a tile** with 📌 to move it into a larger row at the top. Use ⛶ to fullscreen a single stream and ✕ to stop watching it.
+- **Hide the sidebar** with « to give the streams the whole window, and bring it back with ».
 
-> **Note:** Viam provides a set of utilities for Svelte that make it easy to integrate Viam into Svelte apps. See the [Viam Svelte SDK](https://github.com/viamrobotics/viam-svelte-sdk) for details.
+The app remembers what you're watching and which tiles are pinned, separately for each location, as well as whether the sidebar is hidden. All of it is stored in your browser.
 
-To connect to your machine, install the Viam SDK and cookie helper with your package manager:
+Streams recover on their own. If a machine's connection drops, its tiles show "Reconnecting…" and pick up the new stream when it comes back. If the reconnect fails, the tiles retry once the machine shows as online again, or you can click the status line to retry immediately.
 
-```
-npm install @viamrobotics/sdk typescript-cookie
-```
+You only see machines and cameras your own Viam account has access to: the app signs in as you.
 
-A utility file is included at `auth.js` in the project root. Copy it into your frontend's source directory alongside the file that will import it.
+## How it works
 
-### Single machine
+The app is a multi-machine Viam app: plain JavaScript built with Vite, using the [Viam TypeScript SDK](https://ts.viam.dev). It reads machines and locations through the Viam app API and opens a WebRTC connection to each machine you're watching, which is closed again when you stop watching all of its cameras.
 
-```js
-import { createRobotClient } from '@viamrobotics/sdk';
-import { getHostAndCredentials } from './auth.js';
+| File | What it holds |
+| --- | --- |
+| `index.html`, `style.css` | Page layout and styles |
+| `main.js` | Everything else: locations, machine list, connections, stream tiles |
+| `auth.js` | Reads the Viam credentials the hosting page provides |
+| `module.go`, `cmd/` | The Go module that packages the built app (`dist/`) for the Viam registry |
 
-const { host, credentials } = getHostAndCredentials();
-const machine = await createRobotClient({
-    host,
-    credentials,
-    signalingAddress: 'https://app.viam.com',
-});
-const resources = await machine.resourceNames();
-```
+## Development
 
-### Multi machine
+You need Node.js, Go and the [Viam CLI](https://docs.viam.com/dev/tools/cli/), signed in with `viam login`.
 
-```js
-import * as VIAM from '@viamrobotics/sdk';
-import { getMultiMachineCredentials } from './auth.js';
-
-const { credentials } = getMultiMachineCredentials();
-const client = await VIAM.createViamClient({ credentials });
-
-const machine = await client.connectToMachine({ id: '<machine-id>' });
-const resources = await machine.resourceNames();
+```sh
+npm ci
+npm run dev                # Vite dev server, usually on http://localhost:5173
 ```
 
-Viam Apps expects the entrypoint of your app to be at `dist/index.html`. If your frontend builds into a subdirectory (e.g. `dist/build/index.html`), update the path in three places:
-- `meta.json`: the `entrypoint` field under `applications`
-- `Makefile`: the `ENTRYPOINT` variable
-- `module.go`: both the `//go:embed` path and the `fs.Sub` path in `distFS()`
+In a second terminal, run the Viam proxy, which signs the app in with your account:
 
-**Important:** Your frontend must use relative paths in its build output (e.g. `./static/js/main.js`, not `/static/js/main.js`). Absolute paths will break when served from viamapplications.com or the local server. For Create React App, add `"homepage": "."` to your `package.json` to enable this.
-
-Multi machine apps don't include a built-in machine picker, but it's easy to set one up. See [Multi-machine applications](https://docs.viam.com/build-apps/hosting/hosting-reference/#multi-machine-applications) for details.
-
-After building your frontend into `dist/`, run `make` to build the module.
-```
-make setup
-make
+```sh
+viam module local-app-testing --app-url=http://localhost:5173
 ```
 
-## Test during development
+Then open http://localhost:8012/start.
 
-Test your frontend against a real machine during development:
+## Releasing
 
-1. Start your frontend dev server from your frontend's directory and note the port it starts on (the command depends on your framework, e.g. `npm run dev` for Vite or `npm start` for Create React App)
-2. In another terminal:
-   ```
-   viam module local-app-testing --app-url=http://localhost:<PORT> --machine-id=<YOUR_MACHINE_ID>
-   ```
-3. Open http://localhost:8012/start in your browser
-
-This injects real machine credentials into your dev server so you can test SDK connections without deploying.
-
-To check that your HTML/CSS renders without a machine connection, just open your HTML file directly in a browser.
-
-## Upload to viamapplications.com
-
-1. Build the module:
-   ```
-   make setup
-   make
-   ```
-
-2. Upload `module.tar.gz` (not the binary) to the registry (`--version` is required and must be a valid semver). Use the platform matching your build machine:
-   ```
-   viam module upload --upload=./module.tar.gz --platform=linux/amd64 --version=0.1.0  # Linux x86
-   viam module upload --upload=./module.tar.gz --platform=darwin/arm64 --version=0.1.0  # Apple Silicon
-   ```
-
-3. Access your app at:
-   ```
-   https://overseer_devrel.viamapplications.com
-   ```
-
-**Note:** After re-uploading a new version, you may need to hard-refresh (Cmd+Shift+R / Ctrl+Shift+R) to avoid seeing a cached version.
-
-## Local server
-
-**Note:** Local server currently only works for single-machine apps.
-
-To serve your app on the local network, add the module to a machine on app.viam.com:
-
-1. Go to app.viam.com → your machine → Config
-2. Add the module by name (`devrel:overseer`)
-3. Add a component: type `generic`, model `devrel:overseer:webapp`
-4. Save config
-
-Your app will then be available at:
-
-```
-http://<machine-ip>:8888
+```sh
+make setup                 # first time only: npm ci plus Go dependencies
+make                       # builds dist/ and module.tar.gz
+viam module upload --upload=./module.tar.gz --platform=darwin/arm64 --version=<x.y.z>
 ```
 
-The port defaults to 8888 and can be configured via the `port` attribute in your component's config.
-
-### Offline mode (no internet)
-
-To use the local server without internet, viam-server needs an HTTP signaling endpoint. Add this to your machine's network config on app.viam.com (Raw JSON):
-
-```json
-{
-  "network": {
-    "no_tls": true
-  }
-}
-```
-
-Then your frontend needs to detect local mode and use local signaling instead of cloud signaling:
-
-```js
-const isLocal = document.cookie.includes('is_local=true');
-const signalingAddress = isLocal
-    ? `http://${window.location.hostname}:8080`
-    : 'https://app.viam.com';
-```
-
-**Note:** `no_tls` replaces the default HTTPS listener with an HTTP listener. This means traffic on the local network is unencrypted. This is acceptable for trusted networks (factory floor, home) but not recommended for public networks.
+Use the `--platform` that matches the machine you built on (for example `linux/amd64`). The version must be new valid semver. After an upload, hard-refresh the app (Cmd+Shift+R or Ctrl+Shift+R) to get the new version.
