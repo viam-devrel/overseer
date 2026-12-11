@@ -1,8 +1,8 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
   "module_id": "devrel:overseer",
-  "visibility": "private",
-  "url": "",
+  "visibility": "public",
+  "url": "https://github.com/viam-devrel/overseer",
   "description": "overseer app",
   "models": [
     {
