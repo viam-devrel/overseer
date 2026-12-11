@@ -1,0 +1,16 @@
+{
+  "name": "overseer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@viamrobotics/sdk": "^0.80.1",
+    "typescript-cookie": "^1.0.6"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

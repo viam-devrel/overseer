@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overseer</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <aside>
+    <header>
+      <h1>Overseer</h1>
+      <p id="location-name">Loading…</p>
+      <input id="filter" type="search" placeholder="Filter machines" aria-label="Filter machines" />
+    </header>
+    <ul id="machines"></ul>
+  </aside>
+  <main>
+    <section id="pinned" aria-label="Pinned streams"></section>
+    <section id="grid" aria-label="Streams"></section>
+    <p id="empty">Pick a machine on the left and check the cameras you want to watch.</p>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

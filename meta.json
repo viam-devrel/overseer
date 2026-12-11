@@ -1,0 +1,32 @@
+{
+  "$schema": "https://dl.viam.dev/module.schema.json",
+  "module_id": "devrel:overseer",
+  "visibility": "private",
+  "url": "",
+  "description": "overseer app",
+  "models": [
+    {
+      "api": "rdk:component:generic",
+      "model": "devrel:overseer:webapp"
+    }
+  ],
+  "applications": [
+    {
+      "name": "overseer",
+      "type": "multi_machine",
+      "entrypoint": "dist/index.html"
+    }
+  ],
+  "entrypoint": "bin/overseer",
+  "first_run": "",
+  "build": {
+    "build": "make module.tar.gz",
+    "setup": "make setup",
+    "path": "module.tar.gz",
+    "arch": [
+      "linux/amd64",
+      "linux/arm64",
+      "darwin/arm64"
+    ]
+  }
+}
