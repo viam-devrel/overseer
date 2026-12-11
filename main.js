@@ -265,6 +265,18 @@ const splitKey = (key) => {
 const escape = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 $('#filter').oninput = renderMachines;
+// Hide the sidebar so the streams fill the screen; remembered across reloads.
+const setCollapsed = (collapsed) => {
+  document.body.classList.toggle('collapsed', collapsed);
+  localStorage.setItem('overseer:collapsed', collapsed ? '1' : '');
+};
+setCollapsed(!!localStorage.getItem('overseer:collapsed'));
+for (const btn of document.querySelectorAll('.toggle'))
+  btn.onclick = () => {
+    const collapsed = !document.body.classList.contains('collapsed');
+    setCollapsed(collapsed);
+    document.querySelector(collapsed ? '#show-sidebar' : '#sidebar .toggle').focus(); // keep keyboard focus on a visible control
+  };
 loadLocations().catch((err) => ($('#error').textContent = `Failed to load locations: ${err.message}`));
 await refreshRobots();
 for (const { key, pinned } of saved) addTile(key, pinned);
