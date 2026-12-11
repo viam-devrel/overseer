@@ -10,7 +10,8 @@
   <aside>
     <header>
       <h1>Overseer</h1>
-      <p id="location-name">Loading…</p>
+      <select id="location" aria-label="Location"><option>Loading locations…</option></select>
+      <p id="error" role="alert"></p>
       <input id="filter" type="search" placeholder="Filter machines" aria-label="Filter machines" />
     </header>
     <ul id="machines"></ul>

@@ -4,7 +4,9 @@ body { margin: 0; display: grid; grid-template-columns: 280px 1fr; height: 100vh
 aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; }
 aside header { padding: 12px; position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line); }
 h1 { margin: 0; font-size: 18px; }
-#location-name { margin: 2px 0 8px; color: var(--dim); }
+#location { width: 100%; margin: 6px 0 8px; padding: 6px 8px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+#error { margin: 0 0 8px; color: #f85149; }
+#error:empty { display: none; }
 #filter { width: 100%; padding: 6px 8px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
 #machines { list-style: none; margin: 0; padding: 0; }
 #machines > li > button { all: unset; display: flex; gap: 8px; align-items: center; width: 100%; padding: 8px 12px; cursor: pointer; box-sizing: border-box; }

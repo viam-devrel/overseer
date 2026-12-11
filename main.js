@@ -92,18 +92,41 @@ async function loadCameras(machineId) {
 
 async function refreshRobots() {
   try {
-    const [loc, list] = await Promise.all([
-      client.appClient.getLocation(LOCATION_ID),
-      client.appClient.listRobots(LOCATION_ID),
-    ]);
-    $('#location-name').textContent = loc?.name ?? LOCATION_ID;
+    const list = await client.appClient.listRobots(LOCATION_ID);
+    $('#error').textContent = '';
     robots = list;
     renderMachines();
     // Retry failed tiles once their machine is back (e.g. a dev restarted their sim).
     for (const [key, t] of tiles) if (t.failed && list.some((r) => isOnline(r) && key.startsWith(r.id + '/'))) startStream(key);
   } catch (err) {
-    $('#location-name').textContent = `Failed to load location: ${err.message}`;
+    $('#error').textContent = `Failed to load machines: ${err.message}`;
   }
+}
+
+// Every location the signed-in user can see, grouped by org.
+async function loadLocations() {
+  const select = $('#location');
+  const orgs = (await client.appClient.listOrganizations()).sort((a, b) => a.name.localeCompare(b.name));
+  const results = await Promise.allSettled(orgs.map((o) => client.appClient.listLocations(o.id)));
+  const seen = new Set(); // a shared location shows up under several orgs: list it once
+  const groups = orgs.map((org, i) => {
+    const group = document.createElement('optgroup');
+    group.label = org.name;
+    const locs = results[i].status === 'fulfilled' ? results[i].value : [];
+    for (const loc of locs.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (seen.has(loc.id)) continue;
+      seen.add(loc.id);
+      group.append(new Option(loc.name, loc.id, false, loc.id === LOCATION_ID));
+    }
+    return group;
+  });
+  select.replaceChildren(...groups.filter((g) => g.children.length));
+  if (!seen.has(LOCATION_ID)) select.prepend(new Option(LOCATION_ID, LOCATION_ID, true, true)); // not listed, e.g. no access
+  select.onchange = () => {
+    const url = new URL(location.href);
+    url.searchParams.set('location', select.value);
+    location.assign(url); // full reload: drops every connection and restores that location's saved layout
+  };
 }
 
 const isOnline = (r) =>
@@ -242,6 +265,7 @@ const splitKey = (key) => {
 const escape = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 $('#filter').oninput = renderMachines;
+loadLocations().catch((err) => ($('#error').textContent = `Failed to load locations: ${err.message}`));
 await refreshRobots();
 for (const { key, pinned } of saved) addTile(key, pinned);
 updateLayout();
